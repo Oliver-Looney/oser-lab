@@ -1,0 +1,44 @@
+#!/bin/zsh -f
+set -eu
+cd "${0:A:h}"
+root=$PWD
+fail() { print -u2 -- "$1"; exit 1; }
+[[ -r oser/curriculum/README.md ]] || fail 'Run make setup first.'
+
+# Follow the roadmap and each project's numbered list, including its final.
+cd oser/curriculum
+projects=()
+typeset -U projects
+project_link='^- \[.*\]\(([[:alnum:]_-]+)/README\.md\)'
+exercise_link='^([0-9]+\. |\*\*)\[.*\]\(([[:alnum:]_-]+\.md)\)'
+while IFS= read -r line; do
+    if [[ $line =~ $project_link ]]; then projects+=("$match[1]"); fi
+done < README.md
+lessons=()
+for project in "${projects[@]}"; do
+    while IFS= read -r line; do
+        if [[ $line =~ $exercise_link ]]; then lessons+=("$project/$match[2]"); fi
+    done < "$project/README.md"
+done
+
+page=$(<"$root/current")
+i=${lessons[(Ie)$page]}
+case ${1:-open} in
+    open|next|prev)
+        (( i )) || fail "Bookmark missing from roadmap: $page. Check current."
+        if [[ ${1:-} == next ]]; then i=$((i+1)); fi
+        if [[ ${1:-} == prev ]]; then i=$((i-1)); fi ;;
+    *) i=${lessons[(Ie)$1]}
+       (( i )) || fail 'Use ./study [next|prev|project/lesson.md]' ;;
+esac
+(( i >= 1 && i <= $#lessons )) || fail 'No more lessons in that direction.'
+lesson=$lessons[$i]
+[[ -f "$lesson" ]] || fail "Missing lesson: $lesson"
+editor=${EDITOR:-nvim}
+command -v "$editor" >/dev/null || fail 'Set EDITOR to one program, e.g. EDITOR=nvim ./study'
+work="$root/projects/${lesson:h}"
+mkdir -p "$work"
+cd "$work"
+if [[ $page != "$lesson" ]]; then print -r -- "$lesson" > "$root/current"; fi
+print -r -- "Lesson $lesson   |   Work in projects/${lesson:h}/"
+exec "$editor" "$root/oser/curriculum/$lesson"

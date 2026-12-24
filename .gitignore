@@ -1,0 +1,13 @@
+/oser/
+build/
+*.o
+*.dSYM/
+.DS_Store
+/projects/01-unix-tools/say
+/projects/01-unix-tools/copyin
+/projects/01-unix-tools/count
+/projects/01-unix-tools/showbytes
+/projects/01-unix-tools/first
+/projects/01-unix-tools/copyfile
+/projects/01-unix-tools/findtext
+/projects/01-unix-tools/utils
